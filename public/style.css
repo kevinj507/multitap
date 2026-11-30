@@ -4757,3 +4757,211 @@ body.panel-coord #task-form .body-section { opacity: 0.85; }
 .triggers-section .triggers-list .inbox-row { margin-bottom: var(--space-2, 8px); }
 /* `.hidden` is inert here: each inbox element supplies its own rule. */
 #sidebar-inbox-btn.hidden, #sidebar-inbox-count.hidden, .sb-count.hidden, #triggers-section.hidden, .inbox-input.hidden, .inbox-form .hidden { display: none; }
+
+/* ---- The report's review cycle (Multitap #13993; public/review.js) -------------
+   A bar above the report (version, Comments, the owner's Respond and Update
+   report, History), highlights on commented passages, a drawer at the right
+   for threads and versions, and the floating Comment button + composer. */
+#reader-review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: -16px 0 24px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--tx-3);
+}
+#reader-review-bar.hidden { display: none; }
+.rr-bar-left, .rr-bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rr-viewing { color: var(--tx); font-weight: 600; }
+.rr-bar-note {
+  flex-basis: 100%;
+  padding: 6px 10px;
+  border-left: 3px solid var(--red-strong);
+  background: var(--bg-3);
+  color: var(--tx-2);
+}
+.rr-btn {
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-2);
+  color: var(--tx);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rr-btn:hover:not(:disabled) { border-color: var(--color-ember-orange); }
+.rr-btn:disabled { opacity: 0.45; cursor: default; }
+.rr-btn-primary { background: var(--color-ember-orange); border-color: var(--color-ember-orange); color: var(--color-pure-white); }
+.rr-btn-ghost { background: transparent; }
+.rr-btn.is-busy { opacity: 0.8; font-style: italic; }
+.rr-link {
+  font: inherit;
+  font-size: 12px;
+  padding: 0;
+  margin: 0 0 12px;
+  border: 0;
+  background: none;
+  color: var(--color-ember-orange);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+#reader-body mark.rr-hl {
+  background: var(--yellow-light);
+  color: inherit;
+  border-bottom: 2px solid var(--yellow-strong);
+  cursor: pointer;
+  padding: 0;
+}
+#reader-body mark.rr-hl-changed { background: var(--orange-light); border-bottom-color: var(--orange-strong); }
+#reader-body mark.rr-hl-resolved { background: transparent; border-bottom: 2px dotted var(--green-strong); }
+#reader-body mark.rr-hl.is-flash { outline: 2px solid var(--color-ember-orange); }
+
+#reader-review-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(400px, 100vw);
+  height: 100vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 72px 16px 32px;
+  background: var(--bg-2);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--tx);
+  z-index: 18;
+}
+#reader-review-panel.hidden { display: none; }
+@media (min-width: 1280px) {
+  body.rr-panel-open #reader { padding-right: 420px; }
+}
+.rr-tabs { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.rr-tab {
+  font: inherit;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--tx-2);
+  cursor: pointer;
+}
+.rr-tab.is-active { color: var(--tx); border-bottom-color: var(--color-ember-orange); }
+.rr-close {
+  margin-left: auto;
+  font-size: 20px;
+  line-height: 1;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--tx-2);
+  cursor: pointer;
+}
+.rr-filter { display: flex; gap: 6px; margin-bottom: 10px; }
+.rr-chip {
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tx-2);
+  cursor: pointer;
+}
+.rr-chip.is-active { border-color: var(--color-ember-orange); color: var(--tx); }
+.rr-help, .rr-empty { color: var(--tx-3); margin: 0 0 8px; }
+.rr-thread {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+.rr-thread.is-focus { border-color: var(--color-ember-orange); }
+.rr-thread-resolved { opacity: 0.85; }
+#reader-review-panel .rr-quote, .rr-composer .rr-quote {
+  margin: 0 0 6px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--yellow-strong);
+  color: var(--tx-2);
+  font-size: 12px;
+  line-height: 1.45;
+  max-height: 5.8em;
+  overflow: hidden;
+  cursor: pointer;
+}
+#reader-review-panel .rr-quote.is-outdated { text-decoration: line-through; color: var(--tx-3); }
+.rr-path { font-size: 11px; color: var(--tx-3); margin-bottom: 6px; }
+.rr-place { font-size: 11px; margin-bottom: 6px; color: var(--tx-3); }
+.rr-place-changed { color: var(--orange-strong); }
+.rr-place-outdated { color: var(--red-strong); }
+.rr-comment { margin: 8px 0; }
+.rr-by-job, .rr-by-agent { padding-left: 8px; border-left: 2px solid var(--blue-medium); }
+.rr-meta { font-size: 11px; color: var(--tx-3); margin-bottom: 2px; }
+.rr-body { line-height: 1.5; overflow-wrap: anywhere; }
+.rr-body p { margin: 0 0 6px; }
+.rr-body ul, .rr-body ol { margin: 0 0 6px; padding-left: 18px; }
+.rr-body code { font-size: 12px; }
+.rr-resolved-note { font-size: 11px; color: var(--green-strong); margin: 6px 0; }
+.rr-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 6px 0;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  color: var(--tx);
+  resize: vertical;
+}
+.rr-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.rr-version-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.rr-version-row.is-current .rr-version-head strong { color: var(--color-ember-orange); }
+.rr-version-head { margin-bottom: 2px; }
+.rr-response { margin: 6px 0; }
+.rr-response summary { cursor: pointer; color: var(--tx-2); font-size: 12px; }
+
+.rr-float {
+  position: fixed;
+  z-index: 30;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ember-orange);
+  color: var(--color-pure-white);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+.rr-composer {
+  position: fixed;
+  z-index: 31;
+  width: min(360px, calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-2);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--tx);
+}
+.rr-composer.is-docked { left: 8px; right: 8px; bottom: 8px; width: auto; }
+/* The drawer takes the right margin; the Contents rail gives way unless the
+   window is wide enough for both. */
+@media (max-width: 1699px) {
+  body.rr-panel-open #reader-toc { display: none; }
+}

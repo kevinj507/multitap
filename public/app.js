@@ -1190,6 +1190,23 @@ function writeHeaders() {
 // before a model runs. public/inbox.js does the words and the rendering; this
 // is the glue — the sidebar pill, the modal, the panel's section, the stream.
 
+// The report's review cycle (Multitap #13993): what public/review.js needs.
+function reviewCtx(gid) {
+  return {
+    apiBase: () => `/api/graphs/${encodeURIComponent(gid)}`,
+    writeHeaders,
+    authedFetch,
+    showHint: (text) => showHint(text, 'page'),
+    confirm: (opts) => showConfirm(opts),
+    bodyEl: () => document.getElementById('reader-body'),
+    showVersion: (n) => {
+      readerVersion = n;
+      if (currentView === 'reader') renderReaderBody(readerReportGid ?? gid);
+    },
+    openNode: (id) => window.open(citeNodeHref(gid, id), '_blank', 'noopener'),
+  };
+}
+
 function inboxCtx() {
   return {
     apiBase,
@@ -1669,6 +1686,8 @@ let readerReportGid = null;
 // The report object currently shown (its generated_at drives the staleness
 // banner, E16.6). Null when the reader shows an empty/error state.
 let currentReport = null;
+// The version the reader shows: null = the latest (Multitap #13993, review.js).
+let readerVersion = null;
 // graph_id -> graph_updated_at, populated from the /api/reports rail rows. The
 // staleness check compares a report's generated_at against its graph's
 // updated_at with NO extra per-report GET /meta call from the client (E16.6).
@@ -1711,6 +1730,7 @@ function updateStalenessBanner() {
 }
 
 function destroyReaderViewer() {
+  window.ReportReview?.detach?.();
   if (readerViewer) {
     try { readerViewer.destroy(); } catch {}
     readerViewer = null;
@@ -2132,6 +2152,8 @@ function readerEmptyState(message) {
 // no-report bounce): clears the sticky flag, un-presses the toggle buttons,
 // restores the graph's canvas view, and drops ?view=reader from the bar.
 function exitReaderMode() {
+  window.ReportReview?.close?.();
+  readerVersion = null;
   setReaderModeFlag(false);
   document.querySelectorAll('#sidebar-reader-btn, #sidebar-reader-btn-collapsed')
     .forEach((b) => b.setAttribute('aria-pressed', 'false'));
@@ -2150,6 +2172,7 @@ function exitReaderMode() {
 // on a transient failure would hide that anything went wrong. All reads, no
 // graph writes (FIXED #4).
 async function renderReader() {
+  readerVersion = null;
   renderReaderList();
   readerReportGid = activeGraphId;
   const result = await renderReaderBody(activeGraphId);
@@ -2172,7 +2195,8 @@ async function renderReaderBody(gid) {
   }
   let res;
   try {
-    res = await fetch(`/api/graphs/${encodeURIComponent(gid)}/report`);
+    const v = readerVersion != null ? `?version=${encodeURIComponent(readerVersion)}` : '';
+    res = await authedFetch(`/api/graphs/${encodeURIComponent(gid)}/report${v}`);
   } catch {
     readerEmptyState('Could not load the report — check your connection.');
     return 'error';
@@ -2234,7 +2258,16 @@ async function renderReaderBody(gid) {
   currentReport = report;
   updateStalenessBanner();
   buildReaderToc(body);
-  buildReaderCitations(body, gid);
+  // Comments, versions and the review buttons hang on the rendered text, so
+  // they attach once the citations have replaced their markers (review.js).
+  buildReaderCitations(body, gid).finally(() => {
+    if (token !== readerRenderToken || currentView !== 'reader') return;
+    window.ReportReview?.attach?.(reviewCtx(gid), {
+      version: report.version ?? null,
+      head: report.head_version ?? report.version ?? null,
+      viewing: readerVersion != null,
+    });
+  });
   return 'ok';
 }
 
@@ -9300,7 +9333,12 @@ function openGraphEventStream(id) {
     }
     // The inbox changed (a trigger fired, a job moved): repaint the badge and
     // the open inbox; never the canvas (Multitap #12450).
+    if (payload && payload.kind === 'review') {
+      if (currentView === 'reader') window.ReportReview?.onFrame?.(payload);
+      return;
+    }
     if (payload && payload.kind === 'inbox') {
+      if (currentView === 'reader') window.ReportReview?.onFrame?.(payload);
       paintInboxBadge(payload);
       if (inboxModalOpen()) renderInboxModal();
       return;

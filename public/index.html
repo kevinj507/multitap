@@ -176,6 +176,10 @@
            report was generated. Plain text, client-computed from the rail row's
            graph_updated_at vs the report's generated_at — no extra fetch. -->
       <div id="reader-stale-banner" class="hidden"></div>
+      <!-- The review bar (Multitap #13993, public/review.js): the version, and
+           for people with edit rights Comments; for the owner Respond and
+           Update report; History for everyone who can read the report. -->
+      <div id="reader-review-bar" class="hidden" role="toolbar" aria-label="Report review"></div>
       <div id="reader-body"></div>
       <!-- Numbered footnote list (E16 citations), built from the [[cite:<id>]]
            markers in the report — one entry per cited node, click-through. -->
@@ -184,6 +188,8 @@
         <p>No report yet — ask your agent to generate one.</p>
       </div>
     </div>
+    <!-- Comment threads and version history, a drawer at the right (review.js). -->
+    <aside id="reader-review-panel" class="hidden" aria-label="Comments and history"></aside>
   </div>
 
   <!-- Multi-peer presence: labeled cursors anchored to nodes/edges that
@@ -775,6 +781,14 @@
   <script type="module">
     import * as ReaderCite from '/reader-cite.js';
     window.ReaderCite = ReaderCite;
+  </script>
+  <!-- The report's review cycle (Multitap #13993): reader-review.js is the
+       pure, tested part; review.js draws the bar, the threads and History. -->
+  <script type="module">
+    import * as ReaderReview from '/reader-review.js';
+    window.ReaderReview = ReaderReview;
+    import * as ReportReview from '/review.js';
+    window.ReportReview = ReportReview;
   </script>
   <!-- Reader ?view=reader param helpers — same shared pure-module pattern:
        app.js reads window.ReaderPick to honor and write the shareable
