@@ -1141,6 +1141,23 @@ Do **not** add `related to` to that list hoping for more coverage. It is the pro
 - *"does the graph contradict itself / is claim X contested"* → `/inconsistencies` (graph-wide / per-claim).
 - *"what supports or contradicts N"* → `GET /graph`, then filter N's links by `purpose`.
 
+## Comments on a report, the review cycle, and versions
+
+People with edit rights on a graph comment on its report in the reader: they select a passage, write a comment, and a **thread** opens. People who can only view see the report without comments. **A thread stays open until a person presses Resolve**; the graph's owner has two buttons that each start a fresh agent session (a job, with a token for this graph only):
+
+- **Respond** — answer the open threads *inside the threads*. The report is not changed.
+- **Update report** — rewrite only what the **resolved** threads concern, as a new version; every other byte stays. A resolved thread counts again only when a person has written in it since the last update that used it.
+
+Every save of the report is a numbered **version**; nothing is deleted, and a restore is a new version.
+
+Rules for an agent, whether a job or a session the owner asked:
+- **Reply, never resolve.** `POST /api/graphs/:gid/report/threads/:tid/comments {body}` (markdown; name nodes as `#<id>`). Resolving and reopening are a person's (the server refuses an agent).
+- **Read before answering:** `GET /api/graphs/:gid/report/threads` (`?status=open|resolved`, `?pending=respond|update`, `?job=<id>` for a job's own threads). Each thread has `anchor.quote.exact` (the passage, with `prefix`/`suffix`), `anchor.section.path` (its heading path) and `anchor.nodes.ids` (nodes cited there), plus `comments` in order. A thread without an anchor is about the whole report.
+- **An update edits in place:** replace each concerned passage exactly once, keep `[[cite:…]]` markers and the house style below, then `PUT /report` with `base_version` (the version you read; a stale one is a 409 naming `head_version` — read again and re-apply) and `update: {response: "<one short paragraph per thread>"}`. A job's threads are taken from the job; the owner's own session names them as `update.threads: [ids]`. If nothing in the text needs to change, PUT the body unchanged with the same `update`: the threads are recorded as used and no version is made. Never send `regenerated: true` for an update.
+- Correct a wrong node as usual (fresh GET, OCC PATCH, status at most `review`) and say so in your reply or response.
+
+Routes: `GET /report?version=n`, `GET /report/versions`, `POST /report/versions/:n/restore` (owner), `GET /report/review` (counts and the latest Respond/Update job), `POST /report/threads {anchor, body}` (a person), `POST /report/threads/:tid/resolve|reopen` (a person), `POST /report/respond` and `POST /report/update` (the owner).
+
 ## Report prose: the house style
 
 Everything below governs the **body of a report** (`PUT /report`) and, where it
