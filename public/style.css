@@ -2067,7 +2067,7 @@ body.view-node { overflow: visible; }
 }
 .access-picker .font-picker-menu {
   /* The Mode menu is wider than the font menu because the options are long
-     descriptive labels ("Anyone with invite can view"). */
+     descriptive labels ("Anyone with the link can view"). */
   min-width: 260px;
 }
 .access-picker-inline .font-picker-menu {

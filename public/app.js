@@ -925,7 +925,7 @@ function wireAccessSection(graph) {
     initial: currentMode,
     onChange: async (v) => {
       // Special-case: flipping from "Invited members only" to "Anyone
-      // with invite can view" leaves existing editor-members with their
+      // with the link can view" leaves existing editor-members with their
       // explicit editor role on top of the more permissive anon tier.
       // Confirm so the owner doesn't think the flip downgrades them.
       if (currentMode === 'none' && v === 'viewer') {
