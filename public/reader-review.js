@@ -317,6 +317,9 @@ export function buttonStates(review) {
   const updating = jobActive(r.update_job);
   return {
     comments: { visible: !!r.can_comment, label: `Comments${r.open ? ` · ${r.open} open` : ''}` },
+    // The history follows the comments' rule: edit rights only (the server
+    // refuses /report/versions to view-only and anonymous readers).
+    history: { visible: !!r.can_comment },
     respond: {
       visible: owner,
       enabled: owner && awaiting > 0 && !responding,

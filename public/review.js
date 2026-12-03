@@ -4,7 +4,9 @@
 // open threads inside them; the report is not changed) and Update report (a
 // fresh session rewrites only what the resolved threads concern, as a new
 // version) — and History. People with edit rights select a passage to
-// comment; a thread stays open until a person presses Resolve.
+// comment; a thread stays open until a person presses Resolve. Comments and
+// History are both for people with edit rights; a view-only reader sees the
+// current version only.
 //
 // The pure logic (anchors, re-finding a passage, button states, the safe
 // rendering of a comment) is reader-review.js, tested in
@@ -241,7 +243,9 @@ function paintBar() {
       disabled: !s.update.enabled || state.viewing, text: job(r.update_job) || s.update.label, onclick: () => startJob('update'),
     }));
   }
-  right.appendChild(el('button', { class: 'rr-btn rr-btn-ghost', type: 'button', text: 'History', onclick: () => openPanel('history') }));
+  if (s.history.visible) {
+    right.appendChild(el('button', { class: 'rr-btn rr-btn-ghost', type: 'button', text: 'History', onclick: () => openPanel('history') }));
+  }
   b.appendChild(right);
   // A job that failed lately says so, once, under the bar.
   for (const [k, word] of [['respond_job', 'Respond'], ['update_job', 'Update']]) {
@@ -305,6 +309,7 @@ function paintPanel() {
   if (!p || p.classList.contains('hidden') || !state) return;
   p.innerHTML = '';
   const canComment = !!(state.review && state.review.can_comment);
+  if (state.review && !canComment) { closePanel(); return; }
   const tabs = el('div', { class: 'rr-tabs' }, [
     canComment ? el('button', { type: 'button', class: `rr-tab${panelTab === 'comments' ? ' is-active' : ''}`, text: 'Comments', onclick: () => { panelTab = 'comments'; paintPanel(); } }) : null,
     el('button', { type: 'button', class: `rr-tab${panelTab === 'history' ? ' is-active' : ''}`, text: 'History', onclick: () => { panelTab = 'history'; loadVersions(); paintPanel(); } }),

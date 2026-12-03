@@ -141,6 +141,13 @@ describe('buttonStates', () => {
     const busy = buttonStates({ is_owner: true, awaiting_response: 2, respond_job: { status: 'running' } });
     expect(busy.respond).toMatchObject({ enabled: false, busy: true, label: 'Responding…' });
   });
+
+  it('shows History only to people with edit rights, like Comments', () => {
+    expect(buttonStates({ can_comment: true, is_owner: false }).history.visible).toBe(true);
+    expect(buttonStates({ can_comment: false, is_owner: false }).history.visible).toBe(false);
+    expect(buttonStates({}).history.visible).toBe(false);
+    expect(buttonStates(null).history.visible).toBe(false);
+  });
 });
 
 describe('commentHtml', () => {
