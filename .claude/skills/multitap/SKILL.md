@@ -81,7 +81,7 @@ Plan-shaped graphs have an ordering, so they get an explicit loop on top of the 
 1. Resolve the active graph (section 1).
 2. Materialize the **entire plan** as tasks + dependency edges in one batch (section 2). The user sees the structure on the canvas before any code is written.
 3. Walk the graph task-by-task (section 5): pick the first ready task, check its blockers (section 3), announce focus, mark `in_progress`, do the work, mark `review` when finished, move on.
-4. After every task is in `review`, stop and tell the user it's ready to confirm.
+4. After every task is in `review`, run the cleanup analysis (below), then stop and tell the user it's ready to confirm.
 
 Don't dive into implementation, then "remember" to make a graph after — the user wants to watch the structure appear *before* work starts, then watch each task light up as you progress.
 
@@ -92,6 +92,25 @@ For research / mapping / freeform graphs, the loop is looser: explore → add no
 - *"What's blocking X?"* — `GET /tasks/<X>/blockers` and summarize.
 - *"What can I work on next?"* — `GET /tasks/ready` (it already returns open questions — see [§5](#5-status-aware-traversal-find-what-to-work-on-next-whats-blocking-what-gets-unblocked) for the exact predicate). If you fall back to `GET /tasks/leaves` (any graph), filter the SAME way — `status==todo` AND no `confidence` (`jq '.[] | select(.meta.status=="todo" and (.meta.confidence|not))'`) — so confidence-bearing findings sitting at todo don't surface as work to do.
 - *"Mark X done"* / *"Finish X"* — you move it to `review`. Only flip to `done` if the user explicitly says so for *that* node. See section 3.
+
+### Cleanup analysis — keep track of what the work leaves behind
+
+Work leaves things behind: scratch files, stray notes, copies of data, dead code. Over months they pile up, and the next agent reads them as if they mattered. A cleanup analysis is a quick pass that **finds and records this. It deletes nothing.** The human cleans up in batches, when they choose.
+
+**When to run it:**
+- At the end of a body of work: after shipping code or finishing a research pass, when you move its last node to `review`.
+- When you resume on a graph whose cleanup log (below) has no row from the last 7 days, or has none at all, and work has happened since. Get today's date from `date -u`.
+
+**What to look at.** Look only at the folders the work touched, and keep it to a few commands, not a long audit:
+- Files git doesn't track or ignores: `git status --short --ignored`. Which of them did this work create, and are they still needed?
+- Notes, text, markdown or data files written outside the places the project keeps them, such as plans, logs and copies.
+- Large files and growing folders, such as scratch, caches and outputs: `du -sh <dir>`, `find <dir> -size +10M`.
+- Code the work made unused, such as functions, files, flags or tests that nothing references any more. Check with `grep` and the project's own checks. Installing a new analyzer needs the human's yes first.
+- Duplicates: two copies of the same file or the same data.
+
+**Where it goes.** Keep one node per repo or workspace, titled `Cleanup log — <name>`. Find it with `/search`, and create it the first time. Each run adds one dated row: the date, the node whose end triggered it, what was found (path, size, why it may be leftover), and what you propose. Compare the row with the last one so growth shows. Put the triggering node's id in the row rather than adding an edge, so the log doesn't link to half the graph.
+
+**Never delete, move or "tidy" anything during the analysis**, even if it looks obviously stale. The proposals wait for the human.
 
 ## Access model
 
